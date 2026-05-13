@@ -1,0 +1,317 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .dash { padding: 1.5rem 0; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
+  .stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .stat-value.red { color: var(--color-text-danger); }
+  .stat-value.amber { color: var(--color-text-warning); }
+  .stat-value.green { color: var(--color-text-success); }
+
+  .section-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.75rem; margin-top: 1.5rem; }
+
+  .issue-list { display: flex; flex-direction: column; gap: 8px; }
+  .issue-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; cursor: pointer; transition: border-color 0.15s; }
+  .issue-card:hover { border-color: var(--color-border-secondary); }
+  .issue-card.expanded { border-color: var(--color-border-secondary); }
+  .issue-icon { width: 34px; height: 34px; border-radius: var(--border-radius-md); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .icon-red { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .icon-amber { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .icon-blue { background: var(--color-background-info); color: var(--color-text-info); }
+  .issue-main { min-width: 0; }
+  .issue-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+  .issue-meta { font-size: 12px; color: var(--color-text-secondary); }
+  .issue-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: var(--border-radius-md); white-space: nowrap; }
+  .badge-red { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .badge-amber { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .badge-blue { background: var(--color-background-info); color: var(--color-text-info); }
+  .badge-green { background: var(--color-background-success); color: var(--color-text-success); }
+  .chevron { font-size: 14px; color: var(--color-text-tertiary); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  .expand-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); grid-column: 1 / -1; }
+  .expand-body.show { display: block; }
+  .solution-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .solution-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  .solution-box-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .solution-box p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+  .effort-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .effort-tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 99px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+  .filter-btn:hover { background: var(--color-background-secondary); }
+  .filter-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+</style>
+
+<div class="dash">
+  <h2 class="sr-only">Velixco website audit dashboard showing issues and solutions</h2>
+
+  <div class="summary-grid">
+    <div class="stat">
+      <div class="stat-label">Total issues found</div>
+      <div class="stat-value">12</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Critical (fix now)</div>
+      <div class="stat-value red">4</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">High priority</div>
+      <div class="stat-value amber">5</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Strategic improvements</div>
+      <div class="stat-value green">3</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterIssues('all', this)">All issues</button>
+    <button class="filter-btn" onclick="filterIssues('critical', this)">Critical</button>
+    <button class="filter-btn" onclick="filterIssues('high', this)">High priority</button>
+    <button class="filter-btn" onclick="filterIssues('strategic', this)">Strategic</button>
+    <button class="filter-btn" onclick="filterIssues('trust', this)">Trust & credibility</button>
+    <button class="filter-btn" onclick="filterIssues('ux', this)">UX & nav</button>
+    <button class="filter-btn" onclick="filterIssues('seo', this)">SEO</button>
+    <button class="filter-btn" onclick="filterIssues('visual', this)">Visual</button>
+  </div>
+
+  <div class="issue-list" id="issue-list"></div>
+</div>
+
+<script>
+const issues = [
+  {
+    id: 1,
+    priority: 'critical',
+    category: 'ux',
+    icon: 'ti-link-off',
+    iconClass: 'icon-red',
+    badgeClass: 'badge-red',
+    title: 'Broken social media links (Facebook & YouTube)',
+    meta: 'Navigation · Footer',
+    effort: ['5 min fix', 'Zero cost'],
+    problem: 'Both Facebook and YouTube links point to internal Shopify paths (velixco.com/pages/facebook.com) instead of real social URLs. Clicking them leads to a 404 — highly visible trust damage for a brand asking customers to follow them.',
+    solution: 'Update both links in the Shopify footer to the correct external URLs: https://facebook.com/velixco and your YouTube channel URL. Check all social icons across every page template.'
+  },
+  {
+    id: 2,
+    priority: 'critical',
+    category: 'ux',
+    icon: 'ti-external-link',
+    iconClass: 'icon-red',
+    badgeClass: 'badge-red',
+    title: 'Nav links expose raw Shopify subdomain',
+    meta: 'Navigation · New Arrivals, Best Sellers',
+    effort: ['30 min fix', 'Shopify admin'],
+    problem: '"New Arrivals" and "Best Sellers" nav links point to velixco-3.myshopify.com instead of www.velixco.com. Hovering reveals the staging URL — a clear signal the store isn\'t fully configured.',
+    solution: 'In Shopify admin, remap these collection links to the custom domain. Ensure all internal links across nav, footer, and product pages use the canonical velixco.com domain.'
+  },
+  {
+    id: 3,
+    priority: 'critical',
+    category: 'visual',
+    icon: 'ti-robot',
+    iconClass: 'icon-red',
+    badgeClass: 'badge-red',
+    title: 'AI-generated hero image undermines premium positioning',
+    meta: 'Homepage · About Us',
+    effort: ['1-day shoot', 'Mid investment'],
+    problem: 'The OG/hero image filename reads "ChatGPT_Image_May_8_2026…" — visible to anyone who inspects the page. For a brand selling on design quality and craft, using AI-generated imagery is a direct contradiction of the brand promise.',
+    solution: 'Commission a lifestyle product shoot — real Indian kitchen setting, your actual products in use. Even a well-lit phone shoot with a stylist is better than AI imagery. This photo should anchor the homepage, About Us, and all social content.'
+  },
+  {
+    id: 4,
+    priority: 'critical',
+    category: 'trust',
+    icon: 'ti-star-off',
+    iconClass: 'icon-red',
+    badgeClass: 'badge-red',
+    title: 'Zero social proof anywhere on the site',
+    meta: 'Homepage · Product pages · About Us',
+    effort: ['1–2 weeks', 'Low cost'],
+    problem: 'No customer reviews, no order count, no "as seen in" mentions, no UGC. For a brand less than a year old, trust is the #1 conversion blocker. Visitors have no evidence that real people have bought and liked your products.',
+    solution: 'Install Loox or Judgeme (Shopify apps). Email all past buyers asking for a review with a small incentive. Display star ratings on collection pages and product pages. Add 3–4 testimonials to the homepage and About Us. Add an order milestone ("X orders shipped").'
+  },
+  {
+    id: 5,
+    priority: 'high',
+    category: 'visual',
+    icon: 'ti-photo-off',
+    iconClass: 'icon-amber',
+    badgeClass: 'badge-amber',
+    title: 'Founder photos are informal WhatsApp images',
+    meta: 'About Us · Founder section',
+    effort: ['Half-day shoot', 'Low cost'],
+    problem: 'Founder image filenames contain "WhatsApp_Image_2026-04-02…" — likely selfies or casual photos. The About Us page is a high-trust moment; informal founder photos undercut the premium signal the brand is trying to build.',
+    solution: 'Arrange a short photo session — consistent backdrop, good natural light, professional attire that matches the brand aesthetic. Consistent framing and editing across both founders signals intentionality.'
+  },
+  {
+    id: 6,
+    priority: 'high',
+    category: 'ux',
+    icon: 'ti-menu-2',
+    iconClass: 'icon-amber',
+    badgeClass: 'badge-amber',
+    title: '"Essentials" nav label is vague',
+    meta: 'Main navigation',
+    effort: ['5 min fix', 'Zero cost'],
+    problem: 'The nav item "Essentials" gives a visitor no idea what the category contains. It could be anything. In a nav bar where every other item is specific (Drinkware, Knives & Prep, Organisers), this one breaks the pattern.',
+    solution: 'Rename to reflect the actual products — "Kitchen Tools", "Everyday Staples", or whatever the collection truly contains. Specificity reduces hesitation and improves click-through rate.'
+  },
+  {
+    id: 7,
+    priority: 'high',
+    category: 'trust',
+    icon: 'ti-shield-off',
+    iconClass: 'icon-amber',
+    badgeClass: 'badge-amber',
+    title: 'Quality claims are vague and unsubstantiated',
+    meta: 'About Us · Quality Standards section',
+    effort: ['2–4 weeks', 'Low-mid cost'],
+    problem: '"Strict material and durability testing" is a claim any brand can make. Without citing a standard (IS certification, BPA-free, food-grade, SGS testing), it reads as marketing filler — and can actually reduce trust compared to saying nothing.',
+    solution: 'Either remove the section or back it up: list the specific standards your products meet, add a third-party lab name, or display relevant certifications. If you\'re pursuing certifications, say "we\'re working toward X standard" — honesty builds more trust than empty claims.'
+  },
+  {
+    id: 8,
+    priority: 'high',
+    category: 'ux',
+    icon: 'ti-user',
+    iconClass: 'icon-amber',
+    badgeClass: 'badge-amber',
+    title: 'About Us not accessible from main navigation',
+    meta: 'Navigation structure',
+    effort: ['10 min fix', 'Zero cost'],
+    problem: 'The About Us page — your strongest trust-building asset — is only findable through the footer. New visitors exploring the brand have no obvious path to the founder story and mission, which is where brand-to-buyer trust is built.',
+    solution: 'Add an "About" link to the main nav, either as a standalone item or nested under a "Brand" or "Our Story" dropdown. For a young brand, the founder story is a conversion tool — make it discoverable.'
+  },
+  {
+    id: 9,
+    priority: 'high',
+    category: 'ux',
+    icon: 'ti-gift',
+    iconClass: 'icon-amber',
+    badgeClass: 'badge-amber',
+    title: 'Gifting section is underdeveloped for its nav prominence',
+    meta: 'Navigation · Gifting collection',
+    effort: ['2–3 weeks', 'Low cost'],
+    problem: 'Gifting occupies prime nav real estate — it\'s the rightmost item, suggesting it\'s a strategic priority. But without curated sets, price-range filters, occasion tags, or gift-wrapping options, it can\'t convert at the level the placement implies.',
+    solution: 'Build the Gifting section properly: create 2–3 curated price-based gift sets (₹500–1000, ₹1000–2500, ₹2500+), add occasion tags (housewarming, wedding, Diwali), and offer a gift wrapping or note option at checkout. High AOV and seasonal — worth the investment.'
+  },
+  {
+    id: 10,
+    priority: 'strategic',
+    category: 'seo',
+    icon: 'ti-search',
+    iconClass: 'icon-blue',
+    badgeClass: 'badge-blue',
+    title: 'Homepage title is too thin for SEO',
+    meta: 'SEO · Meta tags',
+    effort: ['30 min fix', 'Zero cost'],
+    problem: 'The homepage title is likely just "Velixco" — a brand with zero domain authority can\'t rank on brand name alone. Long-tail keyword opportunities around "premium kitchen essentials India" or "modern Indian kitchenware" are being missed.',
+    solution: 'Update the homepage meta title to something like "Velixco — Premium Kitchen & Bar Essentials for Modern Indian Homes". Ensure each collection page also has a keyword-rich title and a 100–150 word description for crawlability.'
+  },
+  {
+    id: 11,
+    priority: 'strategic',
+    category: 'seo',
+    icon: 'ti-article',
+    iconClass: 'icon-blue',
+    badgeClass: 'badge-blue',
+    title: 'No blog or content marketing presence',
+    meta: 'SEO · Organic acquisition',
+    effort: ['Ongoing', 'Low cost'],
+    problem: 'There is no blog visible in the navigation. Content marketing is one of the cheapest long-term acquisition channels for a lifestyle brand — and keywords like "best knives for Indian cooking" or "how to build a bar cart" are rankable and shareable.',
+    solution: 'Launch a simple blog under velixco.com/blogs/. Start with 4–6 posts targeting search intent: Indian cooking knife guides, bar cart setup for Indian homes, kitchen organisation tips. Each post should link to relevant product collections. Publish 2x/month minimum.'
+  },
+  {
+    id: 12,
+    priority: 'strategic',
+    category: 'trust',
+    icon: 'ti-truck-delivery',
+    iconClass: 'icon-blue',
+    badgeClass: 'badge-blue',
+    title: 'Shipping policy and free-shipping threshold not visible',
+    meta: 'Homepage · Product pages',
+    effort: ['1 hour fix', 'Zero cost'],
+    problem: 'Delivery timelines and free-shipping thresholds are not surfaced on the homepage or product pages — only findable in the FAQ. In Indian e-commerce, shipping clarity is a key purchase trigger. Hidden policies create friction at the moment of decision.',
+    solution: 'Add a sticky announcement bar or homepage section showing: free shipping threshold (e.g. "Free shipping above ₹999"), estimated delivery window, and COD availability. Repeat this on every product page above the Add to Cart button.'
+  }
+];
+
+let activeFilter = 'all';
+
+function filterIssues(filter, btn) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderIssues();
+}
+
+function renderIssues() {
+  const list = document.getElementById('issue-list');
+  const filtered = activeFilter === 'all' ? issues : issues.filter(i => i.priority === activeFilter || i.category === activeFilter);
+
+  const groups = {
+    critical: filtered.filter(i => i.priority === 'critical'),
+    high: filtered.filter(i => i.priority === 'high'),
+    strategic: filtered.filter(i => i.priority === 'strategic')
+  };
+
+  const groupLabels = { critical: 'Critical — fix immediately', high: 'High priority — next 30 days', strategic: 'Strategic — next 90 days' };
+
+  let html = '';
+  for (const [key, items] of Object.entries(groups)) {
+    if (!items.length) continue;
+    html += `<div class="section-label">${groupLabels[key]}</div>`;
+    items.forEach(issue => {
+      html += `
+        <div class="issue-card" onclick="toggleExpand(${issue.id})" id="card-${issue.id}">
+          <div class="issue-icon ${issue.iconClass}"><i class="ti ${issue.icon}" aria-hidden="true"></i></div>
+          <div class="issue-main">
+            <div class="issue-title">${issue.title}</div>
+            <div class="issue-meta">${issue.meta}</div>
+            <div class="expand-body" id="expand-${issue.id}">
+              <div class="solution-row">
+                <div class="solution-box">
+                  <div class="solution-box-label"><i class="ti ti-alert-triangle" style="font-size:13px;vertical-align:-1px;margin-right:4px" aria-hidden="true"></i>The problem</div>
+                  <p>${issue.problem}</p>
+                </div>
+                <div class="solution-box">
+                  <div class="solution-box-label"><i class="ti ti-check" style="font-size:13px;vertical-align:-1px;margin-right:4px" aria-hidden="true"></i>The solution</div>
+                  <p>${issue.solution}</p>
+                </div>
+              </div>
+              <div class="effort-row">
+                ${issue.effort.map(e => `<span class="effort-tag">${e}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="issue-right">
+            <span class="badge ${issue.badgeClass}">${issue.priority === 'strategic' ? 'strategic' : issue.priority}</span>
+            <i class="ti ti-chevron-down chevron" id="chevron-${issue.id}" aria-hidden="true"></i>
+          </div>
+        </div>`;
+    });
+  }
+
+  list.innerHTML = html;
+}
+
+function toggleExpand(id) {
+  const body = document.getElementById(`expand-${id}`);
+  const chevron = document.getElementById(`chevron-${id}`);
+  const card = document.getElementById(`card-${id}`);
+  const isOpen = body.classList.contains('show');
+  body.classList.toggle('show', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+  card.classList.toggle('expanded', !isOpen);
+}
+
+renderIssues();
+</script>
